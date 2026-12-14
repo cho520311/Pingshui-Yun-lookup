@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>平水韻雙向查詢與標註雅集</title>
+<style>
+  :root {
+    --bg: #f6f2e9;
+    --card: #fffdf9;
+    --ink: #2c241b;
+    --sub: #6b5d4d;
+    --accent: #8c2d19;
+    --accent-soft: #f3e4de;
+    --gold: #a67c37;
+    --border: #dfd5c5;
+    --jade: #3c6e57;
+    --jade-soft: #e3efe9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 20px 14px 48px;
+    background: var(--bg);
+    background-image: radial-gradient(#e5dccb 1px, transparent 1px);
+    background-size: 20px 20px;
+    color: var(--ink);
+    font-family: "Noto Serif TC", "PMingLiU", "PingFang TC", "Microsoft JhengHei", serif;
+    line-height: 1.7;
+  }
+  .container {
+    max-width: 820px;
+    margin: 0 auto;
+  }
+  header {
+    text-align: center;
+    padding: 22px 16px 18px;
+    border-bottom: 2px double var(--border);
+    margin-bottom: 22px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+  }
+  header p {
+    margin: 6px 0 0;
+    font-size: 0.95rem;
+    color: var(--sub);
+  }
+  .tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 12px 10px;
+    font-size: 1.05rem;
+    font-weight: bold;
+    font-family: inherit;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--sub);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tab-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+    box-shadow: 0 4px 12px rgba(140, 45, 25, 0.22);
+  }
+  .panel {
+    display: none;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 6px 20px rgba(44, 36, 27, 0.06);
+  }
+  .panel.active { display: block; }
+  label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 8px;
+    color: var(--ink);
+    font-size: 1.02rem;
+  }
+  textarea, input[type="text"] {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 1.08rem;
+    font-family: inherit;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  textarea:focus, input[type="text"]:focus {
+    border-color: var(--accent);
+  }
+  textarea {
+    min-height: 110px;
+    resize: vertical;
+  }
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .btn {
+    padding: 10px 18px;
+    font-size: 0.98rem;
+    font-family: inherit;
+    font-weight: bold;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-secondary { background: var(--jade); color: #fff; }
+  .btn-ghost { background: #eee6d8; color: var(--ink); }
+  .options-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 10px;
+    font-size: 0.92rem;
+    color: var(--sub);
+  }
+  .options-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: normal;
+    margin: 0;
+    cursor: pointer;
+  }
+  .result-box {
+    margin-top: 18px;
+    padding: 16px;
+    border-radius: 10px;
+    background: #fbf8f1;
+    border: 1px dashed var(--gold);
+    min-height: 72px;
+  }
+  .result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.92rem;
+    color: var(--sub);
+  }
+  .annotated-text {
+    font-size: 1.15rem;
+    line-height: 2.1;
+    word-break: break-all;
+    white-space: pre-wrap;
+  }
+  .tag-rhyme {
+    color: var(--accent);
+    font-size: 0.88em;
+    font-weight: bold;
+  }
+  .tag-miss {
+    color: #998d7d;
+    font-size: 0.85em;
+  }
+  .rhyme-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 12px 0 6px;
+  }
+  .chip {
+    padding: 4px 10px;
+    font-size: 0.85rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--sub);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .chip:hover, .chip.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent);
+    font-weight: bold;
+  }
+  .char-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .char-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 42px;
+    height: 42px;
+    padding: 0 8px;
+    font-size: 1.35rem;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .char-item:hover {
+    background: var(--jade-soft);
+    border-color: var(--jade);
+    color: var(--jade);
+    transform: translateY(-2px);
+  }
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(44, 36, 27, 0.92);
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-size: 0.95rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    z-index: 999;
+  }
+  .toast.show { opacity: 1; }
+  footer {
+    text-align: center;
+    margin-top: 24px;
+    font-size: 0.85rem;
+    color: var(--sub);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>平水韻雙向查詢雅集</h1>
+    <p>收錄上平聲十五韻、下平聲十五韻（共三十韻部）</p>
+  </header>
+
+  <div class="tabs">
+    <button type="button" class="tab-btn active" onclick="switchTab('annotate')">一、文句逐字標韻</button>
+    <button type="button" class="tab-btn" onclick="switchTab('lookup')">二、依韻目查同韻字</button>
+  </div>
+
+  <section id="panel-annotate" class="panel active">
+    <label for="input-text">請貼上詩句或文章段落：</label>
+    <textarea id="input-text" placeholder="例如：春風又綠江南岸，明月何時照我還。">東風夜放花千樹，更吹落、星如雨。</textarea>
+    <div class="options-row">
+      <label><input type="checkbox" id="opt-skip-punct" checked onchange="runAnnotate()"> 略過標點與空白</label>
+      <label><input type="checkbox" id="opt-mark-miss" onchange="runAnnotate()"> 非上下平聲字標註（仄／未收）</label>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" onclick="runAnnotate()">逐字標註韻部</button>
+      <button type="button" class="btn btn-secondary" onclick="copyAnnotated()">複製純文字結果</button>
+      <button type="button" class="btn btn-ghost" onclick="clearAnnotate()">清空</button>
+    </div>
+
+    <div class="result-box">
+      <div class="result-header">
+        <span>標註結果</span>
+        <span id="annotate-stat"></span>
+      </div>
+      <div id="annotated-output" class="annotated-text"></div>
+    </div>
+  </section>
+
+  <section id="panel-lookup" class="panel">
+    <label for="rhyme-input">輸入韻目（支援「一東」「1東」「上平聲1東」「下平聲一先」等）：</label>
+    <input type="text" id="rhyme-input" placeholder="例如：一東、1東、七陽、下平1先" value="一東" onkeydown="if(event.key==='Enter') runLookup()">
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" onclick="runLookup()">查詢該韻所有字</button>
+      <button type="button" class="btn btn-secondary" onclick="copyRhymeChars()">複製全部韻字</button>
+    </div>
+
+    <div class="rhyme-chips" id="rhyme-chips"></div>
+
+    <div class="result-box">
+      <div class="result-header">
+        <span id="lookup-title">查詢結果</span>
+        <span id="lookup-count"></span>
+      </div>
+      <div id="char-grid" class="char-grid"></div>
+    </div>
+  </section>
+
+  <footer>單機即可離線運作 · 亦可直接傳送本檔案分享給詩友使用</footer>
+</div>
+
+<div id="toast" class="toast">已複製到剪貼簿</div>
+
+<script>
+const RHYME_DATA = {"上平聲1東": "㟅峒洞同仝童僮銅桐硐𦨴𧱁筒瞳㼧𤭁罿犝筩潼曈侗橦烔䴀挏酮鮦㼿𦏆𦍻眮蕫穜衕𩍅𢈉䆚哃𢏕絧𨚯𨝯𪔜𩦶𪒿茼逢蓬𥭗篷髼芃𧚋韸䮾𩖛幪瞢夢𨞯懜𦫰𧲎蒙冡濛𩦺艨朦矇饛䰒檬𨢊䴿𨣘鸏罞𢄐髳蠓𦿏雺霿霚䀄靀叢藂䕺潀𥵫崇崈㓽𩞉篊虹㤨洪鉷訌紅仜鴻葒葓谼䉺烘洚渱𨹁魟䧆䪦𦏺䫹䂫𨾊窮藭𥨪蟲种沖種盅爞𦬕翀浺汎馮堸𨝭渢梵櫳瀧籠蘢豅㰍朧𡃡龓䪊聾𨏠礱䆍𪚗嚨𤮨巃襱𧙥瓏曨鸗𩟭蠪屸雄熊融肜瀜隆癃𪔳窿霳㚅戎𢦦茙㭜駥𥬪𠈋狨絨釭公功工疘蚣玒攻㓚愩碽篢腔硿空箜崆椌䅝悾埪倥涳鵼𦱇𢃐𧌆東菄鶇䍶𠍀倲𩜍𢘐涷蝀凍鯟𢔅崠埬𧓕䰤恫俑通蓪痌𧳆𨀜葼鬷嵕猣豵鯼椶騣𩮀䗥嵸艐蝬堫𥓻翪緵㚇㣭稯鬉嵷怱忩蔥楤𨍉聦繱𤧚騘䗓囪𨣭鍯㷓𢉛葱聰驄匆檧憽𤾥叿谾𩐠𩗄弓躳躬㴦宮匑穹𢞏焪芎𦵡𥳎徵衷中忠忡風飌楓猦偑檒𧆉豐酆蘴灃寷麷㒥㠦翁螉䱵蓊䈵䩺㮬𩔚鶲嵩崧𪀚娀菘硹㣝𧊕䯷終眾𣧩螽𧑄鼨蔠柊𩅧䶱鴤䈺泈䝦充珫茺㤝䘪𪎽㳘冲", "上平聲2冬": "蛩邛舼𦨰笻輁𦭭𥳎䂬蛬𠌖𩬰桏䅃𤤶𩢽顒𩤛鰅喁彤疼佟炵䳋鼕𢥞𢾮爞㤏痋䂈鉵𧹝𩦶浵䶱𠩁鉖𨜳㠽赨農䢉辳𨑋𩟊噥𩅽憹㺜儂𧗕膿賨琮悰潀淙慒鬃㼻孮誴𢃏䃔洚㗢𩘎䃧𪔢𣫣重穜緟褈䳯蝩𨤩醲𨑊濃襛穠檂𪒬𨲳縫逢漨䩼𥎌夆𥛝捀從𩀰松㮤凇鱅慵𩌨庸容溶滽𦤘𧴄㺎𤛑墉鎔鏞銿鄘傭𪅟㼸𤮇蓉䗤傛褣搈瑢䈶嵱頌㝐䡆㟾𨲟𪃾槦㣑𢧳鰫榕蘢龍𪚝躘鸗驡𪚠籠𦪽茸䩸𩮙䇯搑𥎂榵穁釭攻共龔恭供珙䢼𤱨廾髸䳍龏銎冬𡘬苳䳉笗𩂓𧲴宗倧鬆䯳蹱𦟛𨙦䝑𪒒封𡉚犎葑崶峰峯鋒丰𡴀𢓱妦蠭𧒒蘴桻㷭烽莑仹㸼蜂䑸縱𣯨蹤䡮樅磫豵熧𧺣鏦暰䗥瑽摐䐫𥡬𨑪蜙淞倯𢔋鍾鐘蚣忪䇗彸衳伀橦籦妐㕬𧢸炂𦬘𨳗鈆𧘂衝罿憧䡴艟𠟍𠝤䂌舂𧐍摏蹖𪄻憃兇興胸胷凶𣧑洶恟𧧗訩匈雍邕噰嗈郺澭灉癰罋廱饔壅雝𪄉㻾𧴗", "上平聲3江": "㟅幢撞橦𣃘噇𩪘𦗳𣰊涳噥𩟊鬞䁸𪆯龐逄胮𩐨舽厖駹狵尨浝哤牻娏䵨㟌蛖𥆙痝𠈵淙鬃㼻𩞐栙䜶降缸瓨洚夅跭䮾瀧釭江扛杠茳矼豇肛玒𧢸䜫槓腔控𤟄羫椌悾跫崆𩩝㾤㼹樁𣻛憃䚎𥡟䄝𧜧邦𤰫梆垹𤵸𪔔𪐿窗鏦囪䆫牎窓䎫堫摐𥍷牕雙艭䉶𢥠䝄𨇯啌谾舡胦", "上平聲4支": "奇綦琦騎鵸弜鬾碕㩽錡其期旗綨萁𧯯蜝琪麒騏淇䳢錤藄棊櫀碁𤪌璂鯕蘄祺禥踑𦪆䑴𢍁䶞埼棋祇秖跂衹耆岐歧𨙸馶疧蚑忯䞚翄𢻚軝𩉬芪汥䲬蚔䉻𦭲伎𨱜𠁭鬐𦓀愭𧡺𥉙䅲祁𨪌鰭鮨涯崖宜宐𡪀𡨆儀𥫃䣡䴊轙狋疑嶷觺鸃𡧧危㕒洈峗治墀馳趍池簃篪䶵踟褫䪧䶔誃傂䞾猇𡎰坻泜遲遟蚳岻彽阺荎菭謘貾持鬌錘甀尼柅怩蚭跜呢𩚯䝚陴皮疲郫㯅犤邳鉟䲹岯魾䫠罷駍比裨𩫫焷脾䴽埤蜱𧓎螷蠯𪌈紕𣬈毗琵㮰芘沘貔豼膍肶蚍𧖈枇仳𨈚魮鈚𦳈𦊁阰𧑜鵧毘糜縻㸏𪎕蘼䊳𪎭𦗕醿眉睂嵋湄𤃱鶥楣瑂矀覹䉠黴麋蘪郿㵟葿攗娓彌𢏏鸍镾䍘𥹄𥉓瓕獼𥸀擟麊冞㜷䥸𥎖瀰慈礠鶿濨茲茨薋薺餈𩜴垐䆅𧓉瓷澬𥿆𨌅𩆂疵骴玼茈𣐑胔飺鴜姕磁嫢詞祠柌辭辤辝𪙐茬漦提𦑡㖷匙䈕禔𦳚姼眂𣏚鯷時旹塒鼭榯蒔鰣蛇寅台椸貽姨彝夷峓恞眱㰘珆蔩𡰥痍䧅荑桋蛦胰鮧羠鏔𢓡鴺𡱐跠洟飴𩛛䬮怡弬媐异㼢𣐵圯巸洍𦣞𩠢頤詒㺿沶宧𦚟䱌眙瓵移䄬迻𠩗杝鉹袲箷㥴䔟熪扅衪暆迆𤝻栘歋酏匜拸謻𠗺虵螔𠐀𣣢䬁袘𧛖迤離麗𠠍秜蜊蔾犂刕𢤂鯬鑗䴻蟍𨟀蠡棃梨釐貍狸氂嫠剺梩犛𣁟倈艃𣮉孷𢟤𩭇㾖筣斄𠩬𠭰籬醨罹璃酈𣀷驪𪖂樆鸝鵹𪅆縭褵蘺䕻䍦㰚䅻孋漓灕𧕯㷰𧕮攡黐矖穲𢟢𢥗謧劙厘纚而栭檽隭陾陑髵峏𨎪輀𦠌胹𦓒𩰴洏鮞耏咡䎠誀鴯兒𠒆唲婼夔𩹍𢜽𦝢䳫𧍜逵𣦞馗戣鍨騤犪躨艽䟸𠊾𨾎頯𠐽𧢦𢌳頄葵鄈楑踩鎚椎槌桘顀隋隨𥶻箠𡍮垂陲倕𦈼𨿠圌篅𥳙𠃀誰䜅脽為溈䧦鄬𩻟帷遺䔺𩁌蠵欈𧲚䝐惟𣄧維濰壝𥌰蓶琟唯𧔥累羸𡰠㶟纍虆欙𤜖𡿔㠥𡤯瓃𥍔鸓儽纝蔂縲痿䬐蕤甤緌㨎桵䅑捼蜞妓掎居羈畸羇㱦躸飢机肌虮姬朞稘基箕䇫諅諆媯𩓸𩓡槻規鬹𨾚摫攲觭㩻踦崎𦖊𤘌㥓䗁抾欺娸䫥䫏𠐾魌僛𪅾𡖾虧闚窺氐知䵹鼅蜘䣽䝷胝疷秪痴絺摛螭誺魑彲曬辴郗𥭘脪瓻訵癡齝笞羆陂卑詖碑𥀍𨰟𤜑𨧦𥶓襬藣悲𩔹𢃍鵯椑箄鞞庳渒錍鈹被𤿎帔鮍披𤱍耚狓翍旇秛㱟丕㔻伾秠䪹駓怌豾髬㩺𦀘𧧺悂𢞗諮資粢𪗉𪗋𧞓姿齍𣳩齎蒫𩄚孳嵫孜滋嗞𪑿鎡孖鼒鰦仔稵咨貲頿𪕊鮆訾鄑㠿媊𨚖㰣鈭𦺱䖪觜嶉檇雌𦙼𦍧郪趑趀𧾒𧠥𡰾𡳠蠀斯虒𩆵榹㴲廝㒋凘磃㾷謕鼶𪆁蟴㽄䫢䌳䔮菥𥕶蜤燍禠鐁私鋖厶𦮺㺨思絲緦𥯨禗輜颸覗㺇𥄶蕬偲楒恖司罳伺鷥䪎眭齜菑甾𦸜淄㿳錙鶅緇䊷椔鯔䎩䣎氏砥支𥾣只㲍卮梔枝㽻衼肢胑𨈛疻㩼鳷䧴觶榰㯄𪂅𧌔眵䡋𩍲脂祗栺鴲㴯䓜𥁼之臸芝㞢䮔差嵯𪙉縒偨衰夊鴟𨾦鵄胵𩶅𧪡𨒬蚩嗤妛媸𦐉𣍆𥉍吹炊䶴簁欐襹褷籭師鰤蒒篩獅螄釃䭨榱𤸬絁施葹䙾鍦鉈𪓿䗐𧠜𢻱屍鳲蓍䀵詩邿𪗪呞䀢尸戲嬉焁犧羲桸巇羛𤃪曦𢹍𧕆䚙䖒㺣嚱𣤴㚀隵僖歖熙禧譆𠩺瞦㶼熹嘻𣢑娭誒𪎮麾噅撝屎咦䐅𣢂猗漪椅旖禕陭欹㾨犄𩕲檹醫毉譩㿄噫黟伊咿蛜黝繄龜𠃾螝騩巋蘬腄㩾追䨨娺厜纗惢㭰劑𦸺臇𤎱㷷睢綏雖荾荽䒘葰浽奞夂濉錐隹𪋇騅㮅䶆萑鵻揣推蓷倠婎𢊄𢊿墮隓隳觿䜐鑴蘳委萎倭逶𣨙㮃覣蜲䴧蟡", "上平聲5微": "俟幾蘄祈頎旂𩴆畿㙨碕圻刏𧰙𦠄蚚玂蟣岓𪙧皚沂凒溰巍犩肥腓䈈淝𤷂痱蜰𩇯蟦黂微𣁋㵟薇䉠䥩癓矀幃韋闈圍䙟𩎯違湋囗鍏潿𧝕𠆎𢾁機譏嘰𦺬磯鞿饑禨䟇鐖僟璣𧗒几希晞莃鵗睎稀豨𧻶桸悕俙欷歸㱕騩蘬𧢦誹猆飛扉緋𩙲非馡𩹉騛餥菲霏䬠妃䩁婓騑裶𥇖揮煇輝暉徽翬褘鰴楎幑瀈㫎𤟤依郼衣譩㛄㐆䧇㥋威葳隇㟪蝛鰄媁楲", "上平聲6魚": "渠𨎶𦄽璩磲蕖籧𥴧淭醵腒𪆫螶蟝䝣豦蘧鐻璖𨞙㯫䟊𦼫䆽𧝔懅蚷魚𩺰漁𩼪䰻䱷齬鋙䁩衙除躇儲篨𦿀㾻滁蒢屠藸袽帤𣭠蒘𣖹挐徐䣄䍱俆鉏鋤耡豠𧱑𪆷蜍𧄔餘藇㶛輿旟鵌璵艅畬𤰩歟與譽嬩舁擧妤伃㦛𪋮予㺞𩦡𧾚狳鸒雓余臚閭䰕廬蘆櫚驢藘䕡爈𤁵㠠櫖璷䮉𥶆𢣻樓如蕠𨚴洳鴽𨾵𡫽茹居𡨢裾琚䝻鶋車蜛崌椐涺𦱅墟𥬔袪阹胠魼㠊𢴮㭕䒧呿豬䐗瀦櫫攄㯉筡摴樗且蛆苴沮䢸疽岨砠趄狙䏣雎蒩𣻐伹坥𡳆胥䱬䈝稰楈諝㥠湑蝑揟菹𧂚䶥葅諸櫧㶆藷䃴蠩初𠿝疏梳綀蔬踈𥿇𦌿𤕟𤴙疋書鵨瑹舒𦺗紓𨛭疎荼虛驉歔噓魖𥛳吁於扵箊淤唹菸", "上平聲7虞": "衢劬軥氍胊䧁臞臒鴝鸜灈躣忂𩢳鼩蘧斪句蠷瞿欋葋翵翑蚼𪓞𧾱䞤𠣪絇𡱺𥃔𥗫戵鑺姁虞𩦢愚娛湡堣𪃍嵎髃禺隅䴁鰅鍝澞𧍪㷒齵鸆𨜖廚躕趎幮裯櫥扶𢻳芙符颫鳧榑苻蚨夫𦽏𣿆瓿𧥱枎坿泭𣻜𤱽𣘧𣻥𢞦𦑹𥄑玸無毋瞴膴蕪誣巫莁璑𨼊䉑鷡𦌬蝥𢜮𢃀譕墲鵐憮䍢䅳雛鶵媰殊銖洙茱㼡殳𢎦㸡𦤂陎𠘧杸迂盂邘雩𦏴竽玗汙䣿杅釪𧘘骬𠌶謣䩒䢓𦱃于圩逾踰窬臾楰腴諛隃鄃覦𨵦俞歈愉𢋅揄褕瑜崳㥚羭蝓榆萸堬牏渝媮𤜹㳛𤧙瘉螸蕍𦺮䩱䜽萮𧃠舀㼶騟𢔢𥯮𥔢慺蔞氀瞜䱾㟺䝏㺏摟鷜鏤䣚婁瘻𤗬膢慮儒獳濡襦懦嚅鱬𪋯嬬繻顬䞕臑醹㼱䰰蠕蝡孺牾吾鼯𪁙𧋋吳浯䓊㹳㻍珸蜈郚齬鯃娪鋘梧峿麌𦨳祦塗荼涂屠徒𨑒瘏途酴駼𤙛鵌梌㭸圖啚廜䣝菟捈䣄䅷嵞峹𣘻鍍䤅蒤䖘鷵筡稌奴㚢砮駑帑孥笯莆蒱菩蒲酺匍蜅荹䔕䈻葡毛母模橅摸嫫㡔𨡭謨𠻚膜摹虘徂䢐殂𣨐胡𩑶𠴱壺狐瓳餬瑚湖鶘猢醐𪏻䊀𪍒糊弧乎𠂞𪕱瓠葫㾰魱箶䉉𥶜𧛞㯛虖蝴廬盧鑪壚籚蘆顱髗鱸攎櫨轤黸獹鸕艫纑瀘瓐爐玈𢐸㢚𤮧嚧矑㿖㭔䰕𧇄𧆨罏蠦㪭𦿊甦𣚏拘駒䀠眗岣㪺𨞜捄跔鮈俱痀𥇛鉤咕區鰸驅敺嶇軀摳䧢祛株誅邾鼄蛛跦袾㦵鴸𪏿貙𤠾跗趺膚邞鈇衭㠸玞𩿧𧀴簠鳺柎𩬙𩵩䄮䃿妋砆敷麩麱孚𣞒郛鄜鋪筟俘痡殍怤䎔𧀮孵豧尃䱐罦稃𥹃莩郙㕊桴䒀㩤姇荂紨䓵㲗䓏秿諏㖩𡸨娵陬嗺掫趣趨趍鯫須鬚嬃𩓣𥪥𢄼需緰蕦鑐朱珠侏絑祩咮鮢𤝹硃芻犓樞姝𩪍䇬毹㡏橾螋輸訏籲欨㽳盱𧙆𥈈𦀒扜𢖳旴㰭煦謳嘔芋吁紆陓䩽䙔蓲㝼虶䨕夃孤苽菰胍𡗷姑辜呱泒酤觚蛄箛鴣橭𠷞沽柧𨬟𧇡盬嫴罛軱箍䐻㼋枯刳扝郀軲㱠跍挎㢪鮬骷闍都𥳉𦘴𧷿醏䩲㻌悇嶀㻯𡸂庩䞮㻬䩣杯逋餔𥂈晡庯陠鵏𧻷峬誧鯆抪𥠵𩹲𨁏𧱹䮒𢼹租蒩初粗麤麁𧆓𥼗觕𤿚疏蘇穌㢝酥戲呼嘑𧦝歑謼幠恗軤虍苸雐䰧滹惡烏嗚洿杇圬釫鰞歍鎢於瑦鄔盓螐𦶀㮧鴮搊㑳", "上平聲8齊": "兒貎倪蜺霓郳齯婗輗棿猊麑鯢䘽𠆵觬𣕁㪒折締醍嗁啼㖒蹏蹄𥶛提瑅桋題媞𧡨綈罤𣹲𣖅蕛稊𦯔䬾褆鵜荑禔䱱崹緹鷤鼶騠䨑銕䖙𥉘䬫䚣𢔭謕𡰄厗𪂿鶙𡰖蝭𨪉鴺㡗銻鮷趧𧋘鮧鯷睼鶗泥埿屔臡鼙鞞椑膍崥㼰笓迷𡝡䤍麛𧠠𪓬齊臍麡蠐𪗍懠䶒癠𨥦嵇奚豯徯㜎蹊螇榽騱胿𡗞郋𪓷傒兮鼷蒵貕犂棃梨黎𤛿莉黧藜鯬𦃇盠邌𨛫廲蔾筣驪瓈𥌛𩧋㦒謧𨿯鸝犁畦攜蠵鑴窐𩰳驨巂酅𢥘𦋅𣫴𡸔纗讗㔒䙵黊𡰢眭觿䀘鞋栘稽雞鷄枅笄㮷䗗卟𥝌𨪴筓谿嵠溪磎鸂檕𤳤堤氐隄低袛磾鞮腣羝眡岻䧑奃趆鍉柢䐎𥿄揥㓳睇梯鷈𠥸㔸𨁃𩤽㮰豍㡙螕㯅𦱔蓖𦀘篦梐𥏠𨻼狴箄鎞悂䚜磇𠜱𪄆錍批鈚躋齎賷䪡齏𧆌櫅䂑擠齌隮𢥎啙韲妻萋淒悽鶈郪緀霋凄蠲圭珪邽閨袿鮭𪊧窪𨾴𡌲𦓯㰪茥睽奎湀刲䯓聧䖯蝰㨒楏藈𡐠栖西鹵卥棲㽄犀嘶撕㾷𤺊㯕屖𧬊粞𠞂樨醯𣢍𦫬橀忚睳黟翳鷖𧫦嫛黳𦎣㙠䃜繄䚷烓𧟼𤮰", "上平聲9佳": "崖涯啀𪘲猚厓𩂢睚娾輫俳牌䱝𥱼郫蠯棑犤排猈𩑢尵𩓬䁲𩍃埋薶霾㦟柴查祡𪗶茈㧘㾹𨌅豺儕麡𡺵膗𢶀㥟鮭膎鞵鞋㨙䙎榽諧𩤠骸瑎湝龤蝔䓳摨槐懷褱櫰㜳𪊉㠢𤜄淮褢𧞷瀤䍲掜誽鼃唻䐯楷佳街皆偕䕸稭喈階𦝨薢荄痎堦鶛𤭧𩘅鍇揩𦂄𢔡𥻄𪘨榸梩媧緺𧬭腡蝸騧歄乖𦮃𠦬㾩咼喎絓䓙𦶎䦱㨤㔞扠搋齋䶒差釵靫𩑐叉芆䐤㼮𠞊䞗崽籭諰𥳧㗨㰨竵𡁑𩝨虺娃窪哇㰪唲𢰇崴碨䴜溾𢓬", "上平聲10灰": "皚嵦敳㱯隑剴獃臺擡菭苔炱嬯薹䈚儓檯駘𪒴籉跆𩿡抬桅嵬鮠磑峞能㾍裁纔財才材䴭渽鼒𦬁咳孩頦㨟𧻲䠽䱺豥𤗏㯁來萊郲騋崍斄𤦃𧳟猍淶鯠鶆䅘𣮉䋱庲㾢棶犛逨𪎂麳𤲓𪑚徠穨頹㿉隤墤㢈魋尵蘈𧮓𧝋蹪𤗴㡪捼𨡌裴徘培陪𨛬䣙婄棓毰𩑢輫枚梅媒玫煤脢脄腜禖䍙莓塺鋂䊈䤂酶崔摧慛槯檇槐回洄迴徊瑰蚘蛕佪烠𤜡𩢱茴蛔廻雷𩂩㔣瓃櫑罍鑘𦌵鐳㽌畾轠𧰙該垓荄郂陔姟絯晐峐祴侅賅胲䬵䶣䐩開㱾奒㚊懛台胎孡鮐邰𧉟𩬠傀𤪿𠐤瓌櫰膭䕇暌恢詼悝魁䈛㷇顝盔烖災𤆎栽哉𡿧𢦒𦳦睵猜偲䞗腮鰓揌粞䚡顋愢𪃄毢咍㾂𢻰哀埃唉㶼欸毐堆磓塠頧䭔ㄏ鴭𢈹鎚搥䜃嵟𩈜𠂤敦𡏩推𨌴𨋱㷟蓷藬㞜桮杯盃肧㾦醅衃𩵣𤬃抔嗺脧䘒𡱥衰催縗𨻵𢕘𧽠𤗯挼䪎毸蓑灰䖶鼿豗㾯虺畏隈煨䋿渨椳偎𩗯揋𧤖葨鰃𡜊㹗", "上平聲11真": "𥎊㨷堇墐魿𧼒鄞銀㹞狺䖜檭圁誾訔嚚䓄珢䴦垠𪛊泿陳敶䍶趁塵紉貧𡧋頻蘋薲嬪㰋玭蠙獱顰𧭹嚬𩴱𦇖𡤉瀕珉玟罠瑉岷閩緡䪸笢旻旼𤸅闅㨉忞盿䁕鍲𪃯鈱琘泯民怋秦螓𤚩𦿒㲀榛神辰晨䢅宸鷐麎桭茞屒臣䢻䣅礥𧥺㘋寅夤𦟘蔩螾𡐔㷠燐鄰轔嶙粼疄麟麐鱗璘駗翷𧲂瞵獜驎壣𩻜鏻繗潾隣仁朲人鷷洵𣖼旬𠣙巡馴循揗㸪紃䋸𪀠楯灥㽦𧾩畇䖲詢脣漘䔚唇純蓴蒓醇鶉𦎧陙𢗋錞淳𡗥焞䣩筠囩縜荺勻昀綸淪倫論䑳輪陯鯩蜦棆惀侖踚掄䈁圇犉𩀋瞤眴㡒巾珎填珍鎮𤣆胂縝辴𥇖邠彬斌份玢豳霦㻞攽汃虨砏賓𧶉濱檳䚔顮儐鑌矉繽䎙㡦𩰝津𦪉璡濜𦘔親寴𡪔新辛薪臻蓁搸溱潧𣓀樼瀙𨬖轃旃畛振甄真禛稹磌籈侲蒖㖘帪薽瞋嗔謓䐜𣞟莘㜪扟駪籸䯂甡兟詵侁𩺵屾𨐔燊𦐹𢓠𣘘阠姺㾕麏麇麕頵莙汮均鈞袀囷箘箟輑蜠峮𡈋碅申伸紳娠呻𣢘𠲳眒㑗𩉼𣇗身柛䰠訷烟𪔗鼘駰因茵鞇禋𥛛闉湮氤絪垔陻㘻堙洇姻婣諲裀𦎣歅㧢屯窀迍椿輴䡅鶞杶櫄瑃遵跧僎嶟逡竣皴㕙壿捘竴踆𠣟夋蹲荀郇峋珣恂檈槆姰㰬諄惇𥇜肫訰春贇奫蝹蜵", "上平聲12文": "群羣帬裠宭𤸷裙賁頒墳汾氛𣱦鼖䩿𪔵濆焚燌羒豶羵䴅枌鳻蕡萉橨棼葐魵𧮱妢棻梤朌䫶鐼馩馚㞣鼢蚡轒文聞𦖫彣紋雯馼蟁蚊䘇䰚鳼闅鼤閩玟員雲芸蕓𦔐𦓷耘鄖妘紜溳澐篔䢵𪔅愪沄𧶊耺橒䉙云勤芹懃慬懄瘽𥎊蘄堇鄞䖐㹜圻垠齗齦䴦斦𪛊䓄狺沂君軍皸桾䇹莙鮶分饙餴扮𡊄𣯻芬紛𢁥𣬩衯𦐈砏雰𩰟錀曛薰勳勛熏燻獯纁醺葷焄臐熅氳縕馧蒀𥠺䡝蝹㚃斤筋䈥釿觔欣忻昕訢炘邤殷慇㶏溵濦", "上平聲13元": "𥴤揵言琂甗䇾䓂元原邍源𠫐杬嫄沅騵黿羱蚖𧔞芫邧榞謜㹉䬧獂阮蒝㑮瘒顐梱蕃蟠煩𨆌蹯繁蘩薠樊𢶃繙燔膰瀿羳𩐏鷭蠜礬𪖇𨟄鐇璠笲𥢌㺕襎袢棥緐𥿋墦𢐲䮳旛𧢜樠援袁爰垣𩫧園榬轅鶢媛洹溒𧻚蝯猨猿屯豚㹠豘窀臀𡱂𦞠𩪡軘飩𥴫坉邨燉忳啍芚庉𪎶𤫭黁盆葐𪂽湓門捫虋璊亹𤅣怋䫒𣯩䟂䊟𪈿們存蹲拵𨚲袸垠圻泿痕鞎拫㯊䰟㮯䮝𤟤餛餫䴷鼲楎渾沄忶𦺊俒䡣堚𢣒㨡煇𧡡琿昆魂論崘掄菕崙𢳚𣘖靬鞬𩎀㓺犍腱騝䭈𩱡𩱤攑䞿藩轓鱕籓番飜翻幡𤄫𤄜反軒掀鶱𨍓蓒焉蔫褌晜𥊽菎㡓崐琨鵾鶤鯤䖵蜫惃㱎錕瑻𪋆猑騉崑坤𡿦髡𩒱臗髖豤堃髠敦惇弴弤驐墩𤭞諼暄煖喛萱䁔塤壎䳦吅貆喧諠愋讙翧䚭䚙蝖怨宛鴛冤㠾鵷𣹠惌䥉蜿𩝸蒬𡟰葾䡝䩩裷眢寃暾涒𪏆噋𧑒奔賁䴅犇濆噴歕尊罇樽嶟繜村孫蓀飧蕵猻搎閽昏惛婚棔殙𣣏根跟𣥦珢吞恩𤇯煾𥁕溫轀薀𩥈殟𨜵豱縕韞㼔𪉸", "上平聲14寒": "豻犴雃𡽜壇檀鷤癉撣彈驒驙膽繟儃聅唌貚難𪅀𩁢𩁚殘䏼㱚戔𥂫𣦻帴翰韓干寒𩏑𦺦鶾邯邗虷汗𧃙䮧岏刓园忨蚖䯈羱黿抏𠒢䬧磚團慱篿剸鄟𧐕敦漙鷒𪆃摶𩅂揣槫濡蟠槃盤鎜柈瘢磻幋磐䰉般蹣搫鞶繁𪄀𥈼媻縏𪒀䈲𤠍碆瀾蘭闌讕攔𨷻籣䪍欄躝幱㘓漫蔓瞞顢謾䊡饅慲鏝槾墁㒼鞔樠鰻曼䜱𤡁䟂𦔔芇悗鬗絻攢欑巑𩎈菆襸酇穳𥣚劗莞雈完丸桓䴟𩾞瓛紈𦼉洹汍絙芄豲梡荁綄𦏊萈貆狟峘㿪䎠垸寏捖𦺊鑾鸞巒欒羉𧄶䜌㱍臠灤灓𤼙圝曫乾杆幹漧竿肝奸鳱玕迀㿻𢧀忓𨝌𡯋看𥉏栞𣓁靬臤刊單襌鄲丹殫簞匰㠆䐷歎灘嘆嘽擹譠痑攤𦧴嬗㨏餐湌䉔𦙱跚珊姍䈀頇鼾觀冠貫官悹棺涫倌毌寬髖端褍剬𧤗耑鍴𥵣竱𦾸𥠄偳湍貒䵎𪏆煓𤳖𠦒番潘㽃拌㢖𤺏鞍安䀂鞌䢿侒鑽𩎑䡽𣀶酸狻䝜痠𩆑歡懽驩貛𪈩鴅酄獾犿𡚊讙𠂄剜眢豌蜿帵婠䘼涴", "上平聲15刪": "言顏楌詽𤡥㗴虤𤣆潺虥孱僝䡲𨬖𡎻𤸷頑窀蠻𪈮獌鬘謾䅼𪑪閑嫺癇𩦂蛝瞯鷳藖憪慳閒嫻還患湲環𠟼鬟寰闤糫鍰圜鐶轘𡍦䍺𦏖郇澴𩙽䭴㡲𦣴斕𣁣𢛓潾嘫㬮奻𡰠澗間姦菅葌䔵艱囏靬蕑馯豻鬜𧢞顅掔羥臤𩋆綸關関癏擐𠴨𢇇鰥䤽譠㣶㻞班斒虨頒鳻朌螌斑辬䰉般鯿扳𠔯攀眅跧刪訕潸𣧺狦山疝邖𣠯羴殷黰𦎣㸶黫彎灣䘎𩅦潫嬽㺗", "下平聲1先": "乾虔犍鰬𨜻騝榩鍵揵妍鳽研𥓋揅㿼趼俓畋佃填田畇窴闐䟧𦧴鈿䡘沺磌鷏嗔𨌈滇貚搷瑱秊年𨛲廛躔纏緾瀍鄽𨷭𧾍𧔊㙻澶平便蹁蠙骿軿駢㼐胼跰楄賆玭琕緶楩諞㛹箯𧍲綿眠瞑䏃矏𥌂䰓㝰緜棉謾矊蝒𧉄𢣔芇宀䫵櫋𣏜臱㮌𣡠前歬騚湔𥮒𥷰錢𧔢涎㳄潺孱𨬖䡲𡎻𤜼單鋋蟬撣儃僤禪嬋蚿賢臤弦絃舷胘𢛆𠛑伭𢮂𦱁婱𧼏礥痃㘋䭴焉漹䗡延埏筵狿郔綖蜒䘰䀽𨕐䢭莚璉連聮漣翴鰱𤣆鏈䃛㦁槤𪚁㶌聯零輪蓮憐嗹縺𪍴𨏩然燃𤡮㜣肰繎𥳚䕼𤓉卷權拳狋觠顴踡婘孉䠰𤷄犈蠸齤𪈻𥆗𥁠𢑆鬈䟒䑏蜷捲惓𡰝傳椽全泉𧍭牷䀬葲純還旋檈璿𤩅𤫀䗠㳬琁𣟳蜁㔯㘣䁢嫙鏇璇船舩遄篅圌諯輲輇椯歂懸縣眩䮄玹玆𧟨𥌭𠆺盷訇玄員湲圜圓隕捐沿㳂鉛鈆櫞鳶蝝緣䱲𦿂𦛔攣𤼙䜌孿堧䙇𤲬瑌撋瓀艱甄堅鋻㡉幵肩豜𧱚猏菺𪊑麉鵳鰹䶬䌑薽籈涓搴愆䇂諐𠎝褰騫䙭𧽐攐㗔牽縴郉汧蚈掔岍雃顛㒹齻𩥄槙瘨癲𧽍巔驒𠑘傎蹎厧天𠀘䒶𦧝吞詽鱣邅驙𩼼脠梴㢟邊籩𤄺甂蝙猵𥣰編萹𨇱𠑟牑䟍鞭鯾鯿揙扁篇偏翩媥㾫濺箋牋㮍瀳帴韉𢃬𣚙轃籛𣝕𨔥煎葏鬋千圱阡汘仟芊谸杄遷𨙙𠨧𨝍櫏䉦韆㿊扦鮮先躚蹮𥑻仙僊㒨㲔䉳苮秈硟鱻廯跣𩜾饘旃旜栴氈鸇𩔣亶燀羶挻扇煽鯅嘕仚𦒜祆鋗梋矎嫣閼蔫鄢菸燕咽烟煙𡨾𤎟橪驠湮胭𥷀淵𠝃囦㾓弲剈鼘𨓯䨊蜎蜵蠲睊𦮻䅌鵑焆鞙勬弮㒽棬𨟠𡰞猭剶鐫鋑脧詮銓硂痊佺悛駩筌絟譔謜縓恮荃𠛮峑𠥙鐉拴吅宣揎㩊䳦愃𡈣𩕖瑄𩤡亘跧蟤磚專甎顓篿嫥湍膞鱄鷒𩠹鄟穿川灥栓𨏉翾儇蠉𧾎嬛譞頨𡣬潫娟悁𡷡嬽", "下平聲2蕭": "喬轎橋趫僑㝯鐈鷮㠐毊蕎蟜蹻𦒓䀉翹荍𧄍嘺䎗𤖻堯嶢僥垚顤迢條樤髫跳鋚𧌁蜩佻趒苕芀調鮡岧䯾䩦嬥𠤼𣬸𠧪鰷条晁⿱日黽鼂朝潮剽瓢飄薸𣞈螵苗描緢貓蜱䖢篻㠺𪃦樵⿳艸椎木劁憔顦䏆譙嶕𡻝鐎𨝱僬䩌撨菬韶㲈佋𦯐𠧙玿𢃳軺柖㸛鴞𨚙陶搖洮繇遙媱傜颻𣣳窯窰䔄𦾺珧鰩銚姚謠愮恌𨙂蘨𤬖鷂烑𤺃𢑄㫍榣嗂䠛瑤猺餆褕徭燎髎寮料僚聊𦗖膋膫飉遼憀竂寥㙩橑撩摷廖鐐簝豂鷯𥲊璙嫽漻蟟瞭䜮𧂏𩯊嶚翏繚憭獠𡽐蟧𦿌敹嘹熮饒橈襓㹛蟯蕘驕嬌憍穚簥撟梟驍𥄉澆憿蟂徼鄡郻𢿣墽𡩇繑趬蹺䫞㚠𢄹橇鞽貂𠚥刁琱凋鯛蛁雕鵰彫𧜣𧘨䒒𦶌𦨣𩾗㚋奝弴瞗朓挑祧𣂁庣聎蓧𦩻超怊欩𢁾𠰉䫿儦飊鑣𧥍臕瀌𦔩藨杓飆標猋瘭幖熛㠒𧽤蔈驫𦠎𣄠贆髟飈𤐫漂𩙒嫖旚犥鏢僄𪅃慓彯摽𨄏翲瞟嘌焦𤓪㲬蕉膲鷦椒茮噍蟭𪚱燋䌭礁鍫鐰篍幧㡑𣟼𣖄瀟艘蕭簫彇蟰橚潚𩙚踃㩋箾𦐺㲖瞍翛宵消霄捎逍痟綃銷焇硝蛸莦哨鮹𤞚䴛揱奞魈櫹昭鵃鉊招釗盄皽弨燒囂嚻枵歊獢𤣠藃呺𩱴虈膮嘵憢𦟞䎄夭妖祅枖訞要么怮葽䱂㫐腰喓𧍔䙅邀䳩", "下平聲3肴": "聱謷磝𢿣磽鐃呶譊怓䴃𣲿𥗰𡽧㺜跑鞄庖咆匏炮炰鉋瓟麃掊颮麅捊尥泡㯡蝥茅貓犛罞鶜描媌䄻勦巢轈𡻝𣝞樔𡏮鄛肴餚崤𦺔殽洨筊姣猇㮁爻淆笅𨠦䋂倄㤊䂚顟𠐋窌賿教咬膠交蛟茭鵁鮫郊䍊轇㶀䢒䉰𥹜摎鉸佼艽詨嘐𩎔𡥈敲跤骹𥉾㤍䂭礉鄗墝頝嘲䞴啁鳭鵃䫸嘮枹包胞苞勹拋𨚔䍖脬𢿏𦫶𦗔罺抓𠿈摷䜈抄鈔𦾱訬䰫梢捎髾輎旓弰䈰筲鞘蛸鮹䘯颵莦娋𡡏烋虓髇藃穘窙嗃䬘哮庨灱涍顤𩾾㹲䫜㕭坳窅軪眑梍𠣑", "下平聲4豪": "敖遨翺聱驁熬嶅獒滶蔜鷔鼇螯謷嗸嗷䫨𢧴摮嫯䦋𣘢𦪈𩪋鰲璈翱淘陶䛬䛌咷桃綯燾逃鞀鞉濤掏檮騊萄翿䬞匋啕翢錭駣蜪裪跳籴猱㺜𤣜巎嶩峱𤫕獿袍袌軳毛髦芼𣹪旄氂㮘枆酕堥曹𣍘槽螬嘈鐰䄚艚䏆𩫥䐬蓸漕褿豪號毫嗥獋濠壕𩕍𣘫崤𨚙𠢕𨼍蠔勞澇牢窂簩䝁𧰉蟧醪撈㟉㗦髝憥𦗖䜮𨦭𤩂嫪哰𣘪簝潦稿高膏皐皋羔餻𡼗櫜咎鼛鷱篙槹𧢌𦺆㤒𥢐𣓌倃䓘𨝲糕尻訄魛忉裯舠𩕯朷刀饕洮韜縚謟滔叨弢𩥓㹗𤘸慆絛幍𠌪槄夲𠦂綢搯瑫𠬢䈱𠚡詜挑縧襃褒𠅬𨚔㯱藨䫽㲏糟𦵩醩遭㷮傮𣩒㡟幧𢿾操騷搔繅繰臊鰠溞颾鱢䑹𠋺慅艘蒿𧯌撓薧薅茠𣐾𤏶䥝鏖", "下平聲5歌": "莪哦娥䄉峩鵝俄𩒰蛾睋涐誐硪峨鵞䳘訛譌吪鈋囮魤厄駝駞鼉𡩆紽鮀陀驒䍫沱跎池酡㼠馱迱鼧袉𩉺䡐𧕛佗地陁㸰碢堶橢砣那㔮𤘟挪儺𠹈𡖔𩴓臡捼䎠醝㽨瘥䣜𣩈鹺嵳蒫𥰭艖蔖䴾䑘䠡𨇃虘𪘓齹䰈何河荷菏苛蚵魺羅蘿籮儸饠𤄷欏囉鑼剆邏覶婆媻鄱皤𩕏繁搫蔢碆菠摩𩞁𥂓𡡉魔䯢磨劘𦟟𦣆䭩麼㛗矬痤銼㭫睉和咊𤖱禾龢鉌䒩㗻盉𩼊摞騾驘𦿌鸁𣜄螺蠃𥢵𥡜𧄿𨰠覼腡伽茄枷瘸𦣛歌謌柯妿㤎渮牁滒哥鴚佳珂𠳊䯊軻科窠薖稞萪蝌犐課簻䈖㽿髁𠏀多𨹄桗他拕它蛇痑蹉瑳搓磋溠傞戈過渦鍋𨍋楇瘑𩰫𩰬緺堝𩾷𧒖蝸詑𧦭涶䛢䜏隋娑挱挲𩊮䓾𠈱桫䤬𥆝訶呵𩑸㱒抲阿娿痾妸䋪鈳波紴嶓番頗坡𨸭玻陂侳𩛠脞遳簑莎魦莏𢘿趖蓑唆𧨀髿梭𣜤倭濄涹𡑟踒𥟿窩迦呿佉㰦𠋧𩨷𩨭鞾靴𢪎㗾𦚢𠏃牠", "下平聲6麻": "吾牙衙芽齖呀枒涯𣢉𩨾茶荼塗𡨀䠧䣝𣘻秅𡝐𤶠𦛝𥥸𨼑梌䅊拏詉挐摣蒘𧘽𧦮𤓷笯爬杷琶麻犘蟆𪓹𩔶痲𥂓㦄嘛楂苴槎㚗䶥㢒查遐蝦鍜霞瑕騢鰕䠍䫗赮蕸斜邪衺䔑闍蛇虵鉈鍦𥍸嘩找華驊鷨𧑍鋘鏵釫樺崋劃琊耶瑘釾鎁椰擨䓉𦰳𦭿𥯘爺婼佳葭迦嘉家加笳麚䴥豭猳痂鴐枷袈𣮫跏𨔣𤠙𧉪茄珈瘕犌幏貑蟼𣘟䶗㤉𡤫奓𧬅觰吒𪗭䐒侘哆𤵾㗬巴鈀笆豝芭㿬蚆吧葩妑舥𧣃瓜騧緺婐蝸媧㧓鞋樝柤𦳏㪥皻抯溠渣𤹡𥡧浾差叉杈靫鎈䐤𠞊䑡艖鯊魦沙砂裟㲚桬紗髿𩊮硰煆谺疨岈颬閕椏鴉鵶錏㝞丫䃁𠜲亞啞烏跨誇䠸姱胯𠇗䯞夸爹撾檛簻𥬸膼嗟𧨁罝蒫謯瘥𨲠袓㜘怚𣩈䦈些髽諸遮𠌮㸙車硨賒畬奢賖花譁𧪮娃窊窪畖蛙哇", "下平聲7陽": "卬言䭹枊昂䒢㭿䩕唐啺𥏬煻糖糛堂坣𪕹棠搪蓎瑭餹篖螗𤚫𤛋螳塘碭鶶𩹶踼闛赯磄溏䣘傏隚䧜𨶈鎕䉎𨍴橖榶㲥㼺囊蠰傍房彷膀髈䠙趽旁篣𨜷螃䅭騯茫吂䀮汒恾忙朚邙𥐞杗蘉𡩩𨛌彊強䲔勥藏行航筕桁迒𨁈頏𦐄魧胻邟杭沆蚢肮苀吭黃皇璜惶遑潢堭煌餭騜艎簧隍癀𨝴湟徨篁鱑蝗凰偟媓獚蟥韹𨜔䍿䅣𤯷葟趪浪郎蓈稂桹廊榔鋃硠𪁜䯖蜋𩷕琅瑯㝗狼欴𦵧莨㟍䡙艆駺躴筤𥍫閬哴長萇腸場䠆㙊䗅瓺孃娘瓤鑲防魴肪鴋忘望亡芒莣鋩硭朢薔戕牆廧墻佯嬙檣蘠𤞛詳洋翔庠祥𨀘𦍙癢牀床疒上尚償常裳甞嘗鋿鱨𪄹徜嫦颺陽暘楊揚昜羊樣眻徉烊煬鍚𩋬輰敭瘍鴹鰑鸉蛘禓崵諹瑒𥂸𦭵𦍹椋踉量良梁粱糧涼𩗬䝶綡𣄴㹁䣼輬樑攘穰禳𣀮𨟚躟瀼𩆶獽儴蘘䉴鬤勷狂軖軭鵟𡉚王蚟𩵭彺岡崗剛㓻掆笐鋼綱亢犅堈𤭛牨罡阬康穅糠㱂㝩槺𨻷䗧𥉽漮𤮊㼹躿慷䯑鐺當簹襠璫𨎴檔儅𦡁㼕蟷湯簜鏜䞶盪蝪鼞薚𦳝幫縍㨍𨢐鞤滂鎊霶雱䨦磅𣂆臧贓匨牂姜薑䕬畺疆壃畕㹔繮韁殭礓橿䗵僵羌猐𡺛蜣倉蒼鶬𩀞滄凔𠥐顙喪桑桒𠸶𦅇𩦌炕㰠𥉂忼佒咉𧲱㹧眏姎漲張餦粻倀鼚方汸坊蚄邡枋鈁牥䄱匚妨芳淓將漿鱂蔣螿𢪇搶鏘瑲槍蹌蹡𨄚斨牄嶈𨶆𥏻襄廂湘相緗纕忀驤瓖欀箱葙庄粧莊㽵妝裝䊋章漳樟慞璋彰墇障麞獐鄣蔁𪅂𩌬暲嫜創瘡𠛂昌裮倡猖閶琩鯧菖霜鸘鷞孀驦騻商𧶜傷殤慯觴蔏𪄲螪㲽䵮饟䵼塲𤳈橫光灮洸桄胱垙𨎩輄𩧉茪僙侊香皀薌鄉膷央鴦殃䄃鉠秧霙胦泱匡邼筐䖱框恇劻𩬹洭眶䒰𩢼荒𥡃肓衁𩣐鄺𥿼㠵𧧢𣆖㡆巟𣺬汪尣尪𪁘", "下平聲8庚": "娙俓棖盯掁䟫挰憕橙揨𢾊𢿦湞朾虰瞪䆵䁎䆑鬤㲰𤕦獰𥣗𧃱儜薴鬡𧭈鑏䭢嬣彭澎膨蟚䰃䄘搒蒡篣𩡕騯憉𣂆輣𨍩棚弸㥊盲蝱鄳𥋝莔𨞚䥰𥭮甍𣞑䉚萌氓甿嫇蕄𧂛𥌯虻傖䚘𩫿鬇崢檠擎勍黥䵞剠䲔鯨樈葝䫆𩷏𦳲迎埕呈程酲𨜓珵䇸裎行衡䯒胻洐筕珩桁蘅𦣍莖䪫牼橫紘磷輘玲駖苹平評枰泙坪胓蚲明盟𥁰䳟鳴名洺情晴夝䝼餳聖成𢦩城誠宬郕筬盛珹黌蝗鐄瑝喤鍠䬝㶇䄓𧝒𤮏𪏓𢘌韹彋宏紭閎嵤𧮯耾翃浤竑宖鈜吰𥐪令跉瓊璚煢焭瞏惸𢶇藑嬛𡞦赹憌𢗋𦽓𦾵𨍶㒌瑩榮禜蠑揘嶸濙螢盈嬴㜲瀛籝楹贏𤟣䕦𨜏𦝚攍營鎣塋䁝濴謍巆熒蟛庚鶊更䢚秔稉粳賡羹𩱧埂浭耕焿畊阬坑硎𥉸砊劥臤鏗銵䡰鳽誙𡷨硻殸㧶䡩硜摼㰢羥趟𩘽丁玎𠑅𧯫䟓䆸瞠橕樘竀閍祊𥛱嗙㔙繃絣𢆸拼䑫浜㙃兵磅恲亨烹怦姘閛𤘾伻䍬㛁匉抨砰駍軯爭箏埩綪䋫猙䱢錚鎗鐺槍琤𦱊鏳崝凈棦噌撐生笙牲猩狌鉎甥䴤鼪珄驚京荊麠麖鶁蟼卿輕𨆪鑋傾貞楨禎𨺟偵檉赬䞓蟶脝悙甖罌罃鶯嚶櫻嫈鸚譻鸎褮𠠜並并栟箳屏睛菁氏旌精鶄蜻晶鼱婧𣻒旍箐𩓨聙請清圊淸正征𨒌鯖𨢹𦙫鉦怔鴊䋊眐𧘿佂聲霙鉠韺渶鶧英瑛㿮媖楧觵觥侊𩃙䍔𣘯諻䎕嚝轟輷揈訇鍧渹𦑟𥕗𢝁泓𩰎騂𤙡垶觪兄𧵣嬰瓔纓攖𨟙賏蘡癭縈䪯𢄋", "下平聲9青": "庭停鼮莛葶筳亭聤霆渟𩹇綎娗㼗𧖧楟蜓廷㹶𧓴汀寧寍鸋䆨𣍆𨛲𧕝嚀聹瓶缾蛢䶄屏荓䈂軿萍蓱竮郱𤳊洴箳溟暝冥榠銘鄍䫤螟𧱴猽蓂瞑𥹆嫇覭㓝刑形邢𤬐䣆桯鉶型陘侀硎娙鈃㼛𤭓鋞玲駖令靈霛𩆈𤫊舲齡麢𦏰囹鴒䉁蛉鈴霝醽苓櫺柃𩆚伶泠瓴𧕅拎刢𧆺𤣘𤫲𦉢𩖊㾉聆竛𠄖蘦軨䡼笭零孁𪕌𩟃𩵀龗翎閝鹷䴇昤𧖜𩆮蕶酃詅彾䯍呤跉狑𤣤爧冷𠱠𦫊𢺰澪鏻𥤞秢䕘獜魿𣬹𩚹紷䉹砱阾羚姈㸳岭螢熒褮滎䁝𧵣經涇鵛巠丁釘玎䦺靪虰仃叮聽訂廳艼𦉬䩠鞓䋼𦀚庁娉俜甹𢖊艵頩姘覮青蜻菁鶄鯖靘醒星曐腥鮏鯹𥠀鉎篂猩惺馨𠷓蛵扃駉駫坰冋𪕍絅𣕄", "下平聲10蒸": "滕騰縢幐螣藤謄𧈜儯𤻴鰧膡籐能殑䔷凝凭朋堋鵬棚倗鬅瞢蕄䒐𦱟曾層䁬姮恆𢛢峘恒楞棱稜輘倰祾徵懲澂澄瞪憕馮憑淜㵗繒鄫驓橧竲嶒磳繩譝憴鱦乘椉𠅞澠溗塍塖騬承丞𨋬蠅凌陵淩夌綾𠗲蔆菱䔖㥄鯪崚㱥𡕮𩜁掕𣣋弘鞃苰仍艿䚮辸礽扔㭁陾登璒燈簦㲪䔲㽅䳾灯鼟膯𤃶𧰥崩兢矜硱𨟃癥𣃘僜庱睖漰增罾憎矰熷䎖譄僧鬙䒏冫冰掤砯蒸䒱烝𦚦䕄篜脀稱偁爯㱡勝升昇陞抍興嬹𨞾應膺𧕄鷹揯緪絙䱭肱𩉦薨𠐿𩖎𩙛𤃫泓", "下平聲11尤": "齵頭㓱投𪎨骰𣪌坄牏䤅㢏揄窬緰歈𪁞羺獳䨲䰰杯裒䯽捊抔掊䏽𩚭䍌箁牟蝥繆謀䱕雺眸侔矛𢦵鍪鞪麰𦭷堥劺𨡭蟊鷚𩭾䋷恈鴾蛑呣㔌侯矦𥎦帿鄇䫛鍭銗猴餱翭翵喉篌鯸㮢𧮶瘊䗔葔骺睺䙈僂樓婁䣚𨻻𧁾蔞𠞭䝏𦎹艛耬髏膢𤬏廔摟嘍瞜螻簍鞻慺鷜䱾褸遱謱裘仇𧚍叴厹求𡨃頄蛷𧒔逑球璆艽鼽莍䣇賕殏梂朹㭝俅脙𦜵馗䊵絿䜪扏銶𩒮𥭑毬䟵犰𧻱訅釚捄肍𢛃𦬖訄觩虯觓蟉𤙠牛聱裯儔檮躊幬𢃖𠷎疇紬綢稠燽薵鯈籌𪆇𪇘棸椆怞𦡴懤鮋䬞菗𨞪𥲅䯾浮哹桴枹𥰛罦䍖琈粰䳕罘䱐涪芣蜉烰鉜𡦄𢀼艀棓䨗淲瀌𩖛酋㥢遒䎿崷鰌蝤煪𧤕𦵩囚泅汓苬慒鮂愁㵞圳讎𣫐𣀘酬醻詶雔魗𠹝尤𣏞腄疣肬𪐤沋郵訧繇猷猶悠油由攸蕕浟𠧴𢋅冘𨙂輶蘨秞蚰蝣櫾楢𦳷斿遊𨒰卣䚻䱔抌舀偤䍃𤪎㳛㾞囮㘥庮㽕𣔴𧡹𦵵游留騮瀏劉蒥勠摎鶹駵疁𥹷流㳅飂飀瘤榴瑬旒瑠𪕚𤠑䉧𥰣䬟䱖鰡嵧𣠚鎦𦃓𢷶䰘懰餾䖻裗𪆱𪎣硫遛䚧憀鏐琉柔鍒㽥騥蝚蹂葇鞣鰇瑈腬鶔揉䰆𨛶䐓輮句枸鉤𠛎溝褠韝緱篝𥴴𪓟㗕𤫱䑦冓軥夠鴝勾够彄摳剾𢂁滱䁱兜侸吺篼𥆖剅𧢗𧯠郖𩮷偷鍮鋀媮鯫緅陬𣠏棷掫諏䜅涑鏉䩳𩌱𩮶摗𠘂𡠼齁𪅺嘔甌漚歐區謳鷗瞘櫙蓲醧䙔鏂膒鳩𦫶𠠳朻䡂㽱勼樛鬮丩𠃚𦱠龜𠁫㲃丘丠蚯邱坵啁調輈盩譸侜𩢸咮𧻖𥎻矪丟妯抽𢭆㨨婤𥈌惆瘳彪髟驫不紑䍍鴀䬌秠𡬇衃肧噍啾逎𩭓揂揫湫𣟼稵秋秌鞧緧𦃈鞦鶖鰍楸萩𪓰䵸蟗䨂篍趥脩修羞𩛢𩝧䡭樇犙鄒鄹郰騶齱䑼𨃘菆箃𠿈黀周州𥺝輖洲賙喌舟郮搊𢬟篘醔㮲𥻤謅犫犨𢯱搜𩜯䬒𣸈䤹廋蒐𦺋獀䐹𨜛䗏䮟𨡻𧼭滫收休貅㹯鵂𩢮㾋庥髤䰍咻㵻烋飍憂優瀀𢖒麀𪋎櫌鄾𢆶怮嚘耰獶𧀥纋㱊妋幽泑呦𣢜𧍘週", "下平聲12侵": "黔琴㩒捦擒禽芩𨙽檎㕋鵭䔷澿庈雂㪁㱽黚䅾耹靲吟訡䪩唫崟荶碞𩂢乑𠪚沈沉𤘣莐䒞霃鈂䛘䋻鵀𩷒䰼鬵嶜梣埐𣜣灊䤁尋𢒫鐔潯鱏樳鄩𨼔𦠅𩖣襑枔撏𦅀蟳岑涔㞥𣠟𩅨𩻛笒諶愖訦忱煁瘎㽸淫霪婬𥮍蟫鷣冘𢓕撢𨟏㸒林琳淋臨痲箖瀶霖任恁壬紝銋金今黅衿襟䘳禁㦗𪑙僸欽菳衾嶔顉碪砧椹枮坫琛棽䑣𧡬綝郴賝寖祲梫兓𩀿𪖼綅𥍯侵𢔀駸浸䜷心𦁍𨊳杺芯兂簪㻸撍斟針鍼𪈁箴葴瑊鱵㘰參嵾𥤇槮𧡪森曑蔘薓襳𥥍穼幓襂深𦸂歆廞嬜㽎鑫音陰隌瘖𩃬䜾喑䤃愔韾", "下平聲13覃": "䜙𡪁嵁覃澹𧡪𨝸潭曇藫橝蟫譚𧽼燂壜鐔眈㽎𦗡𩡝𧂇蕁䊤㽑瞫談郯惔錟痰倓餤𥰨㶣南男柟楠抩䶲𤱣枏姏蠶撏䣟𨅔鏨慙慚䳻㨻含涵䈄筨梒䤴函顄𩔞蜬頷𣹢鋡𤭙𠥴䶃圅肣䨡𩄙𢎘𠗴酣甝䗣魽𤯎煔炶𣵷婪惏燣嵐葻啉藍襤䰐㩜籃𩈵𪇖懢䆾儖蘫弇淦䌠甘柑䇞苷泔媣龕𢦟𩑟堪戡𤬪撖㪁坩湛耽酖妉甔媅𡖓擔儋聸頕躭探撢貪舑聃𨈭緂㘱䔜䆱㴂𦸁簪撍篸𥸢䐶䍼鐕𩈻參驂䟃傪㜗毿蔘犙三弎𢁘鬖㟏𩈣馠𣢺谽唅𡬖𡪶蚶𧵊嬜歛憨䳺諳媕庵腤菴㞄馣韽盦喑鵪", "下平聲14鹽": "鍼黔箝鉗𢁮鉆黚拑羬鳹雂鈐𪙊嚴䉷甜恬湉菾𦳇鮎䬯拈㶣𪏂誗黏粘潛朁鬵𥮒灊䁮燂𤎢螹燅𤍙燖爓𦢨䕭𢸧㰊𢅮蟾棎撏嫌稴炎鹽𥂁𣡶閻壛阽簷櫩𣡞㶄𪂈䦲㿕𤅸檐奩廉鐮鎌𩄡㡘簾薕薟蘞匳籢𥖝獫蠊䆂𨎷𣀃鬑覝熑溓濂燫帘𩓾蚺呥柟𧦦蛅冉袡䶲㾆舑枏兼縑鶼𥻧蒹𦋰鰜𢜩𨦄㪁厱謙䌠𩬑敁佔詀㡇𧚊𦕒䀡沾添黇舚霑𪏉覘𡝫砭𥐗漸纖湛尖殲瀸㡨𡄑虃熸㦰𩅼鑯鋟𩃔鐫鹼鐱籤䑎槧憸僉𠠃譣銛襳暹枮綅𦃌韱孅䯹彡𢘁幓詹瞻占噡厃襜妗䪜㚲幨裧𤎥緂𢛈𢃔苫痁忺𩏩杴㿌𥟕馦㾾䵌㽐欦淹菴崦醃䣍閹猒懕嬮㤿䅧㜝", "下平聲15咸": "岩喦䫡黬羬𧇱麙𪙊碞㺂𧬌巖礹𡆑諵喃帆凡𠆩𦨲氾颿柉讒獑鏨饞毚㺥𪗂欃攙𪖎𢽝儳酁嚵巉嶃劖艬鑱嶄諴咸鹹醎函𩤥鰜稴椷㮭輱銜甉啣𨂝緘䌠瑊玪尲𪒹𪑙監礛𥌈鑑㔋嵌鵮𢽣嵁厱𠔺詀䩇𪉜站䒦𣢲攕摻檆杉櫼𩃔𩁺䀐𨏪𩌰㺑衫髟縿彡芟穇幓㰹𧍧𧮰䩂𤟟淊黯"};
+
+const CHAR_MAP = new Map();
+const RHYME_KEYS = Object.keys(RHYME_DATA);
+
+for (const rhymeName of RHYME_KEYS) {
+  const chars = [...RHYME_DATA[rhymeName]];
+  for (const ch of chars) {
+    if (!CHAR_MAP.has(ch)) {
+      CHAR_MAP.set(ch, []);
+    }
+    CHAR_MAP.get(ch).push(rhymeName);
+  }
+}
+
+let lastPlainText = "";
+let lastRhymeCharList = [];
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+function switchTab(name) {
+  document.querySelectorAll(".tab-btn").forEach((b, i) => {
+    b.classList.toggle("active", (name === "annotate" && i === 0) || (name === "lookup" && i === 1));
+  });
+  document.getElementById("panel-annotate").classList.toggle("active", name === "annotate");
+  document.getElementById("panel-lookup").classList.toggle("active", name === "lookup");
+}
+
+function isPunctuationOrSpace(ch) {
+  return /[\s\p{P}\p{S}0-9a-zA-Z]/u.test(ch);
+}
+
+function clearAnnotate() {
+  document.getElementById("input-text").value = "";
+  runAnnotate();
+}
+
+function runAnnotate() {
+  const raw = document.getElementById("input-text").value;
+  const skipPunct = document.getElementById("opt-skip-punct").checked;
+  const markMiss = document.getElementById("opt-mark-miss").checked;
+  const outputEl = document.getElementById("annotated-output");
+  const statEl = document.getElementById("annotate-stat");
+
+  if (!raw.trim()) {
+    outputEl.innerHTML = "<span style='color:#998d7d'>請在上方輸入文字後點擊「逐字標註韻部」。</span>";
+    statEl.textContent = "";
+    lastPlainText = "";
+    return;
+  }
+
+  let html = "";
+  let plain = "";
+  let hitCount = 0;
+  let hanCount = 0;
+
+  for (const ch of [...raw]) {
+    if (ch === "\n") {
+      html += "<br>";
+      plain += "\n";
+      continue;
+    }
+    if (skipPunct && isPunctuationOrSpace(ch)) {
+      html += escapeHtml(ch);
+      plain += ch;
+      continue;
+    }
+    hanCount++;
+    const rhymes = CHAR_MAP.get(ch);
+    if (rhymes && rhymes.length > 0) {
+      hitCount++;
+      const label = rhymes.join("／");
+      html += `${escapeHtml(ch)}<span class="tag-rhyme">（${label}）</span>`;
+      plain += `${ch}（${label}）`;
+    } else if (markMiss) {
+      html += `${escapeHtml(ch)}<span class="tag-miss">（仄／未收）</span>`;
+      plain += `${ch}（仄／未收）`;
+    } else {
+      html += escapeHtml(ch);
+      plain += ch;
+    }
+  }
+
+  outputEl.innerHTML = html;
+  lastPlainText = plain;
+  statEl.textContent = `共 ${hanCount} 字，其中 ${hitCount} 字屬上下平聲`;
+}
+
+function copyAnnotated() {
+  if (!lastPlainText) {
+    showToast("目前沒有可複製的結果");
+    return;
+  }
+  copyTextFallback(lastPlainText, "已複製標註結果");
+}
+
+function normalizeQuery(q) {
+  let s = q.trim().replace(/韻$/g, "").replace(/\s+/g, "");
+  const cnMap = {
+    "十五": "15", "十四": "14", "十三": "13", "十二": "12", "十一": "11",
+    "十": "10", "一": "1", "二": "2", "三": "3", "四": "4",
+    "五": "5", "六": "6", "七": "7", "八": "8", "九": "9"
+  };
+  for (const [cn, num] of Object.entries(cnMap)) {
+    s = s.replace(new RegExp(cn, "g"), num);
+  }
+  return s;
+}
+
+function runLookup(directKey) {
+  const inputEl = document.getElementById("rhyme-input");
+  const rawQuery = directKey || inputEl.value;
+  if (directKey) inputEl.value = directKey;
+
+  const norm = normalizeQuery(rawQuery);
+  const titleEl = document.getElementById("lookup-title");
+  const countEl = document.getElementById("lookup-count");
+  const gridEl = document.getElementById("char-grid");
+
+  if (!norm) {
+    titleEl.textContent = "請輸入欲查詢的韻目";
+    countEl.textContent = "";
+    gridEl.innerHTML = "";
+    lastRhymeCharList = [];
+    return;
+  }
+
+  let matchedKeys = RHYME_KEYS.filter(k => k === norm || k.endsWith(norm) || k.includes(norm));
+  if (matchedKeys.length === 0) {
+    titleEl.textContent = `找不到符合「${rawQuery}」的上下平聲韻目`;
+    countEl.textContent = "";
+    gridEl.innerHTML = "<span style='color:#998d7d'>提示：可輸入「一東」、「1東」、「下平1先」或直接點選上方韻目標籤。</span>";
+    lastRhymeCharList = [];
+    return;
+  }
+
+  document.querySelectorAll(".chip").forEach(c => {
+    c.classList.toggle("active", matchedKeys.includes(c.dataset.key));
+  });
+
+  if (matchedKeys.length === 1) {
+    const key = matchedKeys[0];
+    const chars = [...RHYME_DATA[key]];
+    lastRhymeCharList = chars;
+    titleEl.textContent = `【${key}】韻字表（點擊單字可複製）`;
+    countEl.textContent = `共 ${chars.length} 字`;
+    gridEl.innerHTML = chars.map(ch =>
+      `<span class="char-item" title="點擊複製「${ch}」" onclick="copySingleChar('${ch}')">${ch}</span>`
+    ).join("");
+  } else {
+    let allHtml = "";
+    let total = 0;
+    lastRhymeCharList = [];
+    for (const key of matchedKeys) {
+      const chars = [...RHYME_DATA[key]];
+      total += chars.length;
+      lastRhymeCharList.push(...chars);
+      allHtml += `<div style="width:100%;font-weight:bold;color:var(--accent);margin-top:8px;">【${key}】（${chars.length} 字）</div>`;
+      allHtml += chars.map(ch =>
+        `<span class="char-item" title="點擊複製「${ch}」" onclick="copySingleChar('${ch}')">${ch}</span>`
+      ).join("");
+    }
+    titleEl.textContent = `符合「${rawQuery}」的韻目共 ${matchedKeys.length} 組`;
+    countEl.textContent = `合計 ${total} 字`;
+    gridEl.innerHTML = allHtml;
+  }
+}
+
+function copySingleChar(ch) {
+  copyTextFallback(ch, `已複製「${ch}」`);
+}
+
+function copyRhymeChars() {
+  if (!lastRhymeCharList.length) {
+    showToast("目前沒有可複製的韻字");
+    return;
+  }
+  copyTextFallback(lastRhymeCharList.join(""), `已複製全部 ${lastRhymeCharList.length} 個韻字`);
+}
+
+function copyTextFallback(text, successMsg) {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => legacyCopy(text, successMsg));
+  } else {
+    legacyCopy(text, successMsg);
+  }
+}
+
+function legacyCopy(text, successMsg) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand("copy");
+    showToast(successMsg);
+  } catch (e) {
+    showToast("請手動反白複製");
+  }
+  document.body.removeChild(ta);
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+(function init() {
+  const chipsEl = document.getElementById("rhyme-chips");
+  chipsEl.innerHTML = RHYME_KEYS.map(k =>
+    `<button type="button" class="chip" data-key="${k}" onclick="runLookup('${k}')">${k}</button>`
+  ).join("");
+  runAnnotate();
+  runLookup("上平聲1東");
+})();
+</script>
+</body>
+</html>
